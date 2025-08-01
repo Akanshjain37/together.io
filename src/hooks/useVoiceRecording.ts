@@ -1,23 +1,42 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 
-type VoiceStatus = 'idle' | 'listening' | 'thinking' | 'speaking';
+type VoiceStatus = 'idle' | 'listening' | 'thinking' | 'speaking' | 'connecting';
+
+declare global {
+  interface Window {
+    webkitSpeechRecognition: any;
+    SpeechRecognition: any;
+  }
+}
 
 export const useVoiceRecording = () => {
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [error, setError] = useState<string | null>(null);
   const [hasPermission, setHasPermission] = useState<boolean>(false);
+  const [isCallActive, setIsCallActive] = useState<boolean>(false);
+  const [speechApiSupported, setSpeechApiSupported] = useState<boolean>(false);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const recognitionRef = useRef<any>(null);
+  const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const isProcessingRef = useRef<boolean>(false);
+
+  // Check Web Speech API support on mount
+  useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    setSpeechApiSupported(!!SpeechRecognition);
+  }, []);
 
   const requestPermission = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       setHasPermission(true);
       setError(null);
-      // Stop the stream immediately after getting permission
-      stream.getTracks().forEach(track => track.stop());
+      // Store the stream for later use
+      streamRef.current = stream;
       return true;
     } catch (err) {
       setError('Microphone access denied. Please allow microphone access to use this feature.');
@@ -26,16 +45,102 @@ export const useVoiceRecording = () => {
     }
   }, []);
 
-  const startRecording = useCallback(async () => {
-    if (!hasPermission) {
-      const granted = await requestPermission();
-      if (!granted) return;
+  const setupSpeechRecognition = useCallback(() => {
+    if (!speechApiSupported) {
+      setError('Speech recognition not supported in your browser. Please use Chrome or Edge.');
+      return null;
     }
 
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    recognition.maxAlternatives = 1;
+
+    let lastTranscript = '';
+    let hasSpokenContent = false;
+
+    recognition.onstart = () => {
+      console.log('Speech recognition started');
+      setStatus('listening');
+    };
+
+    recognition.onresult = (event: any) => {
+      let finalTranscript = '';
+      let interimTranscript = '';
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+
+      const currentTranscript = finalTranscript || interimTranscript;
+      if (currentTranscript.trim()) {
+        hasSpokenContent = true;
+        lastTranscript = currentTranscript;
+        
+        // Clear any existing silence timer
+        if (silenceTimerRef.current) {
+          clearTimeout(silenceTimerRef.current);
+        }
+
+        // Set a new silence timer for end-of-speech detection
+        silenceTimerRef.current = setTimeout(() => {
+          if (hasSpokenContent && !isProcessingRef.current) {
+            console.log('Detected end of speech, processing audio...');
+            processUserTurn();
+          }
+        }, 2000); // 2 seconds of silence to detect end of turn
+      }
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error('Speech recognition error:', event.error);
+      if (event.error === 'not-allowed') {
+        setError('Microphone access denied. Please allow microphone access.');
+        setHasPermission(false);
+      } else if (event.error === 'no-speech') {
+        // Restart recognition if no speech detected
+        if (isCallActive && !isProcessingRef.current) {
+          setTimeout(() => {
+            if (recognitionRef.current && isCallActive) {
+              recognition.start();
+            }
+          }, 100);
+        }
+      }
+    };
+
+    recognition.onend = () => {
+      console.log('Speech recognition ended');
+      // Restart recognition if call is still active and we're not processing
+      if (isCallActive && !isProcessingRef.current && status !== 'speaking') {
+        setTimeout(() => {
+          if (recognitionRef.current && isCallActive) {
+            try {
+              recognition.start();
+            } catch (err) {
+              console.log('Failed to restart recognition:', err);
+            }
+          }
+        }, 100);
+      }
+    };
+
+    return recognition;
+  }, [speechApiSupported, isCallActive, status]);
+
+  const startRecording = useCallback(async () => {
+    if (!streamRef.current) return;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      
+      const mediaRecorder = new MediaRecorder(streamRef.current);
       audioChunksRef.current = [];
       mediaRecorderRef.current = mediaRecorder;
 
@@ -45,17 +150,12 @@ export const useVoiceRecording = () => {
         }
       };
 
-      mediaRecorder.onstop = () => {
-        stream.getTracks().forEach(track => track.stop());
-      };
-
       mediaRecorder.start();
-      setStatus('listening');
-      setError(null);
     } catch (err) {
+      console.error('Failed to start recording:', err);
       setError('Failed to start recording. Please check your microphone.');
     }
-  }, [hasPermission, requestPermission]);
+  }, []);
 
   const stopRecording = useCallback((): Promise<Blob> => {
     return new Promise((resolve) => {
@@ -70,7 +170,6 @@ export const useVoiceRecording = () => {
       };
 
       mediaRecorderRef.current.stop();
-      setStatus('thinking');
     });
   }, []);
 
@@ -110,84 +209,169 @@ export const useVoiceRecording = () => {
         currentAudioRef.current = null;
       }
 
+      // Stop speech recognition while AI is speaking
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (err) {
+          console.log('Recognition already stopped');
+        }
+      }
+
       const audio = new Audio(audioDataUri);
       currentAudioRef.current = audio;
       
       return new Promise<void>((resolve, reject) => {
         audio.onended = () => {
-          setStatus('idle');
+          setStatus('listening');
           currentAudioRef.current = null;
+          isProcessingRef.current = false;
+          
+          // Restart speech recognition after AI finishes speaking
+          if (isCallActive && recognitionRef.current) {
+            setTimeout(() => {
+              try {
+                recognitionRef.current.start();
+              } catch (err) {
+                console.log('Failed to restart recognition after AI speech:', err);
+              }
+            }, 500); // Small delay before restarting
+          }
+          
           resolve();
         };
         
         audio.onerror = () => {
-          setStatus('idle');
+          setStatus('listening');
           currentAudioRef.current = null;
+          isProcessingRef.current = false;
           reject(new Error('Failed to play audio response'));
         };
         
         audio.play().catch(reject);
       });
     } catch (err) {
-      setStatus('idle');
+      setStatus('listening');
+      isProcessingRef.current = false;
       throw new Error('Failed to play audio response');
     }
-  }, []);
+  }, [isCallActive]);
 
-  const processVoiceInput = useCallback(async () => {
+  const processUserTurn = useCallback(async () => {
+    if (isProcessingRef.current) return;
+    
+    isProcessingRef.current = true;
+    
     try {
-      setError(null);
+      setStatus('thinking');
       
+      // Stop speech recognition
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+
+      // Stop recording and get audio blob
+      const audioBlob = await stopRecording();
+      
+      if (audioBlob.size > 0) {
+        const audioResponse = await sendToAgent(audioBlob);
+        await playAudioResponse(audioResponse);
+      } else {
+        // No audio recorded, restart listening
+        setStatus('listening');
+        isProcessingRef.current = false;
+        if (isCallActive && recognitionRef.current) {
+          recognitionRef.current.start();
+        }
+      }
+    } catch (err) {
+      setStatus('listening');
+      isProcessingRef.current = false;
+      setError(err instanceof Error ? err.message : 'Unknown error occurred');
+      
+      // Restart listening even after error
+      if (isCallActive && recognitionRef.current) {
+        setTimeout(() => {
+          try {
+            recognitionRef.current.start();
+          } catch (restartErr) {
+            console.log('Failed to restart after error:', restartErr);
+          }
+        }, 1000);
+      }
+    }
+  }, [isCallActive, stopRecording, sendToAgent, playAudioResponse]);
+
+  const startCall = useCallback(async () => {
+    if (!speechApiSupported) {
+      setError('Speech recognition not supported in your browser. Please use Chrome or Edge.');
+      return false;
+    }
+
+    if (!hasPermission) {
+      const granted = await requestPermission();
+      if (!granted) return false;
+    }
+
+    try {
+      setStatus('connecting');
+      setError(null);
+      setIsCallActive(true);
+      isProcessingRef.current = false;
+
+      // Setup speech recognition
+      const recognition = setupSpeechRecognition();
+      if (!recognition) return false;
+      
+      recognitionRef.current = recognition;
+
       // Start recording
       await startRecording();
+
+      // Start speech recognition
+      recognition.start();
       
-      // Auto-stop after 10 seconds or manual stop
-      return new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(async () => {
-          try {
-            const audioBlob = await stopRecording();
-            const audioResponse = await sendToAgent(audioBlob);
-            await playAudioResponse(audioResponse);
-            resolve();
-          } catch (err) {
-            setStatus('idle');
-            setError(err instanceof Error ? err.message : 'Unknown error occurred');
-            reject(err);
-          }
-        }, 10000); // 10 second auto-stop
-
-        // Allow manual stop
-        (window as any).stopCurrentRecording = async () => {
-          clearTimeout(timeout);
-          try {
-            const audioBlob = await stopRecording();
-            const audioResponse = await sendToAgent(audioBlob);
-            await playAudioResponse(audioResponse);
-            resolve();
-          } catch (err) {
-            setStatus('idle');
-            setError(err instanceof Error ? err.message : 'Unknown error occurred');
-            reject(err);
-          }
-        };
-      });
+      return true;
     } catch (err) {
+      setError('Failed to start call. Please check your microphone.');
+      setIsCallActive(false);
       setStatus('idle');
-      setError(err instanceof Error ? err.message : 'Unknown error occurred');
+      return false;
     }
-  }, [startRecording, stopRecording, sendToAgent, playAudioResponse]);
+  }, [speechApiSupported, hasPermission, requestPermission, setupSpeechRecognition, startRecording]);
 
-  const manualStopRecording = useCallback(async () => {
-    if ((window as any).stopCurrentRecording) {
-      await (window as any).stopCurrentRecording();
+  const endCall = useCallback(() => {
+    setIsCallActive(false);
+    isProcessingRef.current = false;
+    
+    // Clear silence timer
+    if (silenceTimerRef.current) {
+      clearTimeout(silenceTimerRef.current);
     }
-  }, []);
 
-  const stopCurrentAudio = useCallback(() => {
+    // Stop speech recognition
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+    }
+
+    // Stop current audio
     if (currentAudioRef.current) {
       currentAudioRef.current.pause();
       currentAudioRef.current = null;
     }
+
+    // Stop recording
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+
+    // Stop media stream
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+
     setStatus('idle');
   }, []);
 
@@ -195,14 +379,22 @@ export const useVoiceRecording = () => {
     setError(null);
   }, []);
 
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      endCall();
+    };
+  }, [endCall]);
+
   return {
     status,
     error,
     hasPermission,
+    isCallActive,
+    speechApiSupported,
     requestPermission,
-    processVoiceInput,
-    manualStopRecording,
-    stopCurrentAudio,
+    startCall,
+    endCall,
     resetError,
   };
 };

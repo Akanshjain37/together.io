@@ -1,5 +1,5 @@
 interface VoiceIndicatorProps {
-  status: 'listening' | 'thinking' | 'speaking' | 'idle';
+  status: 'listening' | 'thinking' | 'speaking' | 'idle' | 'connecting';
 }
 
 export const VoiceIndicator = ({ status }: VoiceIndicatorProps) => {
@@ -13,6 +13,7 @@ export const VoiceIndicator = ({ status }: VoiceIndicatorProps) => {
           status === 'listening' ? 'bg-voice-listening pulse-listening' :
           status === 'thinking' ? 'bg-voice-thinking pulse-thinking' :
           status === 'speaking' ? 'bg-voice-speaking pulse-speaking' :
+          status === 'connecting' ? 'bg-voice-thinking pulse-thinking' :
           'bg-muted'
         }`}
       >
@@ -31,7 +32,8 @@ export const VoiceIndicator = ({ status }: VoiceIndicatorProps) => {
       <p className="text-lg font-medium capitalize">
         {status === 'listening' ? 'Listening...' :
          status === 'thinking' ? 'Thinking...' :
-         status === 'speaking' ? 'Speaking...' : ''}
+         status === 'speaking' ? 'Speaking...' :
+         status === 'connecting' ? 'Connecting...' : ''}
       </p>
     </div>
   );
