@@ -72,21 +72,56 @@ To connect a domain, navigate to Project > Settings > Domains and click Connect 
 
 Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
 
-## Firebase Cloud Functions
+## Firebase Setup
+
+This project uses Firebase for backend services including Cloud Functions.
+
+### Initial Setup
+
+1. **Install Firebase CLI** (if not already installed):
+   ```sh
+   npm install -g firebase-tools
+   ```
+
+2. **Login to Firebase**:
+   ```sh
+   firebase login
+   ```
+
+3. **Initialize Firebase in your project**:
+   ```sh
+   firebase init
+   ```
+   - Select your project or create a new one
+   - Choose Functions and Hosting
+   - Use the existing `functions` directory
+
+4. **Set up environment variables**:
+   - Copy `env.example` to `.env.local`
+   - Fill in your Firebase project configuration values
+   - Set up the following environment variables in your Firebase project:
+     - `OPENAI_API_KEY` – API key for OpenAI Whisper
+     - `ELEVENLABS_API_KEY` – API key for ElevenLabs text‑to‑speech
+     - `ELEVENLABS_VOICE_ID` *(optional)* – Voice ID to use for generated speech
+
+### Firebase Cloud Functions
 
 This project includes a `functions` directory with a Cloud Function named `agentCall`.
 The function accepts an audio recording, transcribes it using OpenAI Whisper and
-returns a spoken reply generated with ElevenLabs. Each transcription is stored in
-Firestore under the `calls` collection.
-
-Before deploying, set the following environment variables in your Firebase project:
-
-- `OPENAI_API_KEY` – API key for OpenAI Whisper
-- `ELEVENLABS_API_KEY` – API key for ElevenLabs text‑to‑speech
-- `ELEVENLABS_VOICE_ID` *(optional)* – Voice ID to use for generated speech
+returns a spoken reply generated with ElevenLabs.
 
 Deploy the function with:
 
 ```sh
 firebase deploy --only functions
 ```
+
+### Local Development
+
+To run Firebase Functions locally:
+
+```sh
+firebase emulators:start
+```
+
+This will start the Firebase emulators on localhost:5001 for Functions and localhost:8080 for Firestore.

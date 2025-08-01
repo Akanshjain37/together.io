@@ -1,11 +1,7 @@
 import functions from 'firebase-functions';
-import admin from 'firebase-admin';
 import fetch from 'node-fetch';
 import Busboy from 'busboy';
 import { OpenAI } from 'openai';
-
-admin.initializeApp();
-const db = admin.firestore();
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 const elevenKey = process.env.ELEVENLABS_API_KEY;
@@ -39,11 +35,6 @@ export const agentCall = functions.https.onRequest(async (req, res) => {
         response_format: 'text',
       });
 
-      const doc = await db.collection('calls').add({
-        transcript: transcription,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-
       const text = `Good morning! You said: ${transcription}`;
 
       const ttsResp = await fetch(
@@ -67,7 +58,6 @@ export const agentCall = functions.https.onRequest(async (req, res) => {
       const audioBase64 = Buffer.from(audio).toString('base64');
 
       res.json({
-        id: doc.id,
         transcript: transcription,
         audio: `data:audio/mpeg;base64,${audioBase64}`,
       });
