@@ -26,7 +26,13 @@ export default {
 				foreground: 'hsl(var(--foreground))',
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
+					foreground: 'hsl(var(--primary-foreground))',
+					glow: 'hsl(var(--primary-glow))'
+				},
+				voice: {
+					listening: 'hsl(var(--listening))',
+					thinking: 'hsl(var(--thinking))',
+					speaking: 'hsl(var(--speaking))'
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',

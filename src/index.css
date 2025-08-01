@@ -2,41 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* AI Phone Caller Design System */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* Core brand colors - modern tech aesthetic */
+    --background: 220 26% 8%;
+    --foreground: 220 8% 98%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card: 220 20% 12%;
+    --card-foreground: 220 8% 98%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover: 220 20% 12%;
+    --popover-foreground: 220 8% 98%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    /* AI-themed primary - electric blue */
+    --primary: 200 100% 50%;
+    --primary-foreground: 220 26% 8%;
+    --primary-glow: 200 100% 60%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* Secondary - subtle purple */
+    --secondary: 260 20% 20%;
+    --secondary-foreground: 220 8% 98%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 220 20% 16%;
+    --muted-foreground: 220 8% 65%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 280 60% 50%;
+    --accent-foreground: 220 8% 98%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    /* Voice/audio themed colors */
+    --listening: 120 60% 50%;
+    --thinking: 45 100% 60%;
+    --speaking: 200 100% 50%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 220 8% 98%;
 
-    --radius: 0.5rem;
+    --border: 220 20% 20%;
+    --input: 220 20% 16%;
+    --ring: 200 100% 50%;
+
+    --radius: 1rem;
+
+    /* Gradients for modern look */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
+    --gradient-voice: linear-gradient(135deg, hsl(var(--listening)), hsl(var(--accent)));
+    --gradient-bg: linear-gradient(180deg, hsl(var(--background)), hsl(220 30% 6%));
+
+    /* Shadows and glows */
+    --shadow-glow: 0 0 40px hsl(var(--primary) / 0.3);
+    --shadow-voice: 0 0 20px hsl(var(--listening) / 0.4);
+
+    /* Animations */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --pulse-duration: 2s;
 
     --sidebar-background: 0 0% 98%;
 
@@ -101,5 +121,66 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
+    background: var(--gradient-bg);
+    min-height: 100vh;
   }
+}
+
+@layer components {
+  /* Voice status animations */
+  .pulse-listening {
+    @apply animate-pulse;
+    animation-duration: var(--pulse-duration);
+    box-shadow: var(--shadow-voice);
+  }
+
+  .pulse-thinking {
+    animation: thinking-pulse 1.5s ease-in-out infinite alternate;
+  }
+
+  .pulse-speaking {
+    animation: speaking-wave 0.8s ease-in-out infinite;
+  }
+
+  /* Audio waveform simulation */
+  .waveform {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .waveform-bar {
+    width: 3px;
+    background: var(--gradient-primary);
+    border-radius: 2px;
+    animation: waveform-bounce 1.2s ease-in-out infinite;
+  }
+
+  .waveform-bar:nth-child(1) { height: 12px; animation-delay: 0s; }
+  .waveform-bar:nth-child(2) { height: 20px; animation-delay: 0.1s; }
+  .waveform-bar:nth-child(3) { height: 16px; animation-delay: 0.2s; }
+  .waveform-bar:nth-child(4) { height: 24px; animation-delay: 0.3s; }
+  .waveform-bar:nth-child(5) { height: 18px; animation-delay: 0.4s; }
+}
+
+@keyframes thinking-pulse {
+  0% { 
+    box-shadow: 0 0 0 0 hsl(var(--thinking) / 0.7);
+    background-color: hsl(var(--thinking) / 0.8);
+  }
+  100% { 
+    box-shadow: 0 0 0 20px hsl(var(--thinking) / 0);
+    background-color: hsl(var(--thinking));
+  }
+}
+
+@keyframes speaking-wave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.1); }
+}
+
+@keyframes waveform-bounce {
+  0%, 100% { transform: scaleY(0.5); opacity: 0.7; }
+  50% { transform: scaleY(1); opacity: 1; }
 }

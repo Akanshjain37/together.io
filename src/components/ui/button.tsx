@@ -18,6 +18,10 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        hero: "bg-gradient-to-r from-primary to-primary-glow text-primary-foreground hover:opacity-90 shadow-lg hover:shadow-xl transition-all duration-300",
+        voice: "bg-voice-listening text-background hover:bg-voice-listening/90 rounded-full",
+        "voice-thinking": "bg-voice-thinking text-background hover:bg-voice-thinking/90 rounded-full pulse-thinking",
+        "voice-speaking": "bg-voice-speaking text-background hover:bg-voice-speaking/90 rounded-full pulse-speaking",
       },
       size: {
         default: "h-10 px-4 py-2",
