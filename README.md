@@ -71,3 +71,22 @@ Yes, you can!
 To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
 Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+
+## Firebase Cloud Functions
+
+This project includes a `functions` directory with a Cloud Function named `agentCall`.
+The function accepts an audio recording, transcribes it using OpenAI Whisper and
+returns a spoken reply generated with ElevenLabs. Each transcription is stored in
+Firestore under the `calls` collection.
+
+Before deploying, set the following environment variables in your Firebase project:
+
+- `OPENAI_API_KEY` – API key for OpenAI Whisper
+- `ELEVENLABS_API_KEY` – API key for ElevenLabs text‑to‑speech
+- `ELEVENLABS_VOICE_ID` *(optional)* – Voice ID to use for generated speech
+
+Deploy the function with:
+
+```sh
+firebase deploy --only functions
+```
