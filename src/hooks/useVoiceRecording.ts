@@ -231,6 +231,7 @@ export const useVoiceRecording = () => {
       
       return new Promise<void>((resolve, reject) => {
         audio.onended = () => {
+          console.log('AI finished speaking, restarting listening...');
           setStatus('listening');
           currentAudioRef.current = null;
           isProcessingRef.current = false;
@@ -239,28 +240,68 @@ export const useVoiceRecording = () => {
           if (isCallActive && recognitionRef.current) {
             setTimeout(() => {
               try {
+                console.log('Restarting speech recognition after AI speech...');
                 recognitionRef.current.start();
               } catch (err) {
                 console.log('Failed to restart recognition after AI speech:', err);
+                // Try again after a longer delay
+                setTimeout(() => {
+                  if (isCallActive && recognitionRef.current) {
+                    try {
+                      console.log('Retrying speech recognition restart...');
+                      recognitionRef.current.start();
+                    } catch (retryErr) {
+                      console.log('Failed to restart recognition on retry:', retryErr);
+                    }
+                  }
+                }, 1000);
               }
-            }, 500); // Small delay before restarting
+            }, 300); // Shorter delay for more responsive conversation
           }
           
           resolve();
         };
         
         audio.onerror = () => {
+          console.log('Audio playback error, restarting listening...');
           setStatus('listening');
           currentAudioRef.current = null;
           isProcessingRef.current = false;
+          
+          // Restart listening even if audio fails
+          if (isCallActive && recognitionRef.current) {
+            setTimeout(() => {
+              try {
+                console.log('Restarting speech recognition after audio error...');
+                recognitionRef.current.start();
+              } catch (err) {
+                console.log('Failed to restart recognition after audio error:', err);
+              }
+            }, 300);
+          }
+          
           reject(new Error('Failed to play audio response'));
         };
         
         audio.play().catch(reject);
       });
     } catch (err) {
+      console.log('Audio playback failed, restarting listening...');
       setStatus('listening');
       isProcessingRef.current = false;
+      
+      // Restart listening even if audio fails
+      if (isCallActive && recognitionRef.current) {
+        setTimeout(() => {
+          try {
+            console.log('Restarting speech recognition after audio failure...');
+            recognitionRef.current.start();
+          } catch (restartErr) {
+            console.log('Failed to restart recognition after audio failure:', restartErr);
+          }
+        }, 300);
+      }
+      
       throw new Error('Failed to play audio response');
     }
   }, [isCallActive]);

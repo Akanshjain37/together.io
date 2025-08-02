@@ -4,32 +4,30 @@ import { functions } from '../lib/firebase';
 export const useFirebaseFunctions = () => {
   const callAgentFunction = httpsCallable(functions, 'voiceAgent');
 
-  const callAgent = async (transcript: string) => {
+  const getSignedUrl = async () => {
     try {
-      const result = await callAgentFunction({ transcript });
+      const result = await callAgentFunction({ action: 'get_signed_url' });
       
       if (!result || typeof result !== 'object' || !('data' in result)) {
-        throw new Error('Invalid response from agent');
+        throw new Error('Invalid response from function');
       }
 
-      const data = result.data as any;
+      const responseData = result.data as any;
       
-      if (!data.audio) {
-        throw new Error('No audio response received');
+      if (!responseData.signedUrl) {
+        throw new Error('No signed URL received');
       }
 
       return {
-        audio: data.audio as string,
-        transcript: data.transcript as string,
-        claudeResponse: data.claudeResponse as string,
+        signedUrl: responseData.signedUrl as string,
       };
     } catch (error) {
-      console.error('Error calling agent function:', error);
+      console.error('Error getting signed URL:', error);
       throw error;
     }
   };
 
   return {
-    callAgent,
+    getSignedUrl,
   };
 }; 

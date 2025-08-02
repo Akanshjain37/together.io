@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { VoiceIndicator } from '@/components/VoiceIndicator';
-import { useVoiceRecording } from '@/hooks/useVoiceRecording';
+import { useElevenLabsStreaming } from '@/hooks/useElevenLabsStreaming';
 import { Phone, PhoneOff, Mic, AlertCircle, Chrome, Bug, Eye, EyeOff } from 'lucide-react';
 
 const CallPage = () => {
@@ -14,24 +14,18 @@ const CallPage = () => {
     error,
     hasPermission,
     isCallActive,
-    speechApiSupported,
-    currentTranscript,
-    finalTranscript,
-    claudeResponse,
+    transcript,
+    agentResponse,
     requestPermission,
     startCall,
     endCall,
     resetError,
-  } = useVoiceRecording();
+  } = useElevenLabsStreaming();
 
   useEffect(() => {
     // Request permission when component mounts
-    if (speechApiSupported) {
-      requestPermission();
-    }
-  }, [requestPermission, speechApiSupported]);
-
-
+    requestPermission();
+  }, [requestPermission]);
 
   const handleStartCall = async () => {
     resetError();
@@ -72,30 +66,34 @@ const CallPage = () => {
           
           <div className="space-y-3">
             <div>
-              <label className="text-xs text-slate-400 block mb-1">Current Transcript:</label>
+              <label className="text-xs text-slate-400 block mb-1">Real-time Transcript:</label>
               <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
-                {currentTranscript || 'Listening...'}
+                {transcript || 'Listening...'}
               </div>
             </div>
             
             <div>
-              <label className="text-xs text-slate-400 block mb-1">Final Transcript:</label>
+              <label className="text-xs text-slate-400 block mb-1">Agent Response:</label>
               <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
-                {finalTranscript || 'No final transcript yet'}
-              </div>
-            </div>
-            
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">Claude's Response:</label>
-              <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
-                {claudeResponse || 'Waiting for Claude...'}
+                {agentResponse || 'Waiting for agent...'}
               </div>
             </div>
             
             <div className="text-xs text-slate-400">
               <div>Call Active: {isCallActive ? 'Yes' : 'No'}</div>
               <div>Has Permission: {hasPermission ? 'Yes' : 'No'}</div>
-              <div>Speech API: {speechApiSupported ? 'Supported' : 'Not Supported'}</div>
+              <div>WebSocket: {status === 'connecting' ? 'Connecting...' : status === 'listening' ? 'Connected' : 'Disconnected'}</div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-600">
+              <Button
+                onClick={handleStartCall}
+                size="sm"
+                className="w-full"
+                disabled={isCallActive}
+              >
+                Test WebSocket Connection
+              </Button>
             </div>
           </div>
         </div>
@@ -118,21 +116,8 @@ const CallPage = () => {
 
       {/* Call Status Area */}
       <div className="flex-1 flex flex-col items-center justify-center px-6">
-        {/* Browser Support Check */}
-        {!speechApiSupported && (
-          <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-6 mb-6 max-w-md">
-            <div className="text-center">
-              <Chrome className="w-12 h-12 text-orange-400 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-orange-200 mb-2">Browser Not Supported</h3>
-              <p className="text-sm text-orange-300 mb-4">
-                Voice calls require Chrome, Edge, or Safari. Please switch browsers to continue.
-              </p>
-            </div>
-          </div>
-        )}
-
         {/* Error Messages */}
-        {error && speechApiSupported && (
+        {error && (
           <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 mb-6 max-w-md">
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
@@ -152,7 +137,7 @@ const CallPage = () => {
         )}
 
         {/* Permission Request */}
-        {speechApiSupported && !hasPermission && !error && (
+        {!hasPermission && !error && (
           <div className="bg-slate-700/30 border border-slate-600 rounded-lg p-6 mb-6 max-w-md">
             <div className="text-center">
               <Mic className="w-12 h-12 text-slate-400 mx-auto mb-4" />
@@ -168,7 +153,7 @@ const CallPage = () => {
         )}
 
         {/* Voice Status Indicator */}
-        {hasPermission && speechApiSupported && (
+        {hasPermission && (
           <div className="mb-8">
             <VoiceIndicator status={status} />
           </div>
@@ -178,10 +163,10 @@ const CallPage = () => {
         {isCallActive && (
           <div className="text-center mb-8">
             <p className="text-slate-300 text-sm">
-              {status === 'connecting' && 'Initializing voice recognition...'}
+              {status === 'connecting' && 'Connecting to AI agent...'}
               {status === 'listening' && 'Listening for your voice...'}
-              {status === 'thinking' && 'AI is processing your message...'}
               {status === 'speaking' && 'AI is responding...'}
+              {status === 'error' && 'Connection error'}
             </p>
           </div>
         )}
@@ -192,7 +177,7 @@ const CallPage = () => {
         <div className="max-w-sm mx-auto">
           {!isCallActive ? (
             <div className="space-y-4">
-              {speechApiSupported && hasPermission && (
+              {hasPermission && (
                 <Button
                   onClick={handleStartCall}
                   size="lg"
@@ -225,7 +210,7 @@ const CallPage = () => {
               {/* Call Duration (simulated) */}
               <div className="text-center">
                 <p className="text-xs text-slate-500">
-                  Voice conversation active
+                  Real-time conversation active
                 </p>
               </div>
             </div>

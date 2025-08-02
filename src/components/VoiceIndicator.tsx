@@ -1,5 +1,5 @@
 interface VoiceIndicatorProps {
-  status: 'listening' | 'thinking' | 'speaking' | 'idle' | 'connecting';
+  status: 'listening' | 'thinking' | 'speaking' | 'idle' | 'connecting' | 'error';
 }
 
 export const VoiceIndicator = ({ status }: VoiceIndicatorProps) => {
@@ -14,6 +14,7 @@ export const VoiceIndicator = ({ status }: VoiceIndicatorProps) => {
           status === 'thinking' ? 'bg-voice-thinking pulse-thinking' :
           status === 'speaking' ? 'bg-voice-speaking pulse-speaking' :
           status === 'connecting' ? 'bg-voice-thinking pulse-thinking' :
+          status === 'error' ? 'bg-red-500 pulse-error' :
           'bg-muted'
         }`}
       >
@@ -26,6 +27,9 @@ export const VoiceIndicator = ({ status }: VoiceIndicatorProps) => {
             <div className="waveform-bar"></div>
           </div>
         )}
+        {status === 'error' && (
+          <div className="text-white text-2xl">⚠️</div>
+        )}
       </div>
 
       {/* Status Text */}
@@ -33,7 +37,8 @@ export const VoiceIndicator = ({ status }: VoiceIndicatorProps) => {
         {status === 'listening' ? 'Listening...' :
          status === 'thinking' ? 'Thinking...' :
          status === 'speaking' ? 'Speaking...' :
-         status === 'connecting' ? 'Connecting...' : ''}
+         status === 'connecting' ? 'Connecting...' :
+         status === 'error' ? 'Error' : ''}
       </p>
     </div>
   );
