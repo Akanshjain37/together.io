@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { useFirebaseFunctions } from './useFirebaseFunctions';
 
 type VoiceStatus = 'idle' | 'listening' | 'thinking' | 'speaking' | 'connecting';
 
@@ -23,6 +24,7 @@ export const useVoiceRecording = () => {
   const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const isProcessingRef = useRef<boolean>(false);
+  const lastTranscriptRef = useRef<string>('');
 
   // Check Web Speech API support on mount
   useEffect(() => {
@@ -84,6 +86,7 @@ export const useVoiceRecording = () => {
       if (currentTranscript.trim()) {
         hasSpokenContent = true;
         lastTranscript = currentTranscript;
+        lastTranscriptRef.current = currentTranscript; // Store in ref for access in processUserTurn
         
         // Clear any existing silence timer
         if (silenceTimerRef.current) {
@@ -173,31 +176,21 @@ export const useVoiceRecording = () => {
     });
   }, []);
 
-  const sendToAgent = useCallback(async (audioBlob: Blob) => {
+  const { callAgent } = useFirebaseFunctions();
+
+  const sendToAgent = useCallback(async (transcript: string) => {
     try {
-      const formData = new FormData();
-      formData.append('audio', audioBlob, 'recording.wav');
-
-      const response = await fetch('/api/agentCall', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const result = await callAgent(transcript);
       
-      if (!data.audio) {
-        throw new Error('No audio response received');
+      if (!result || typeof result !== 'object' || !('audio' in result)) {
+        throw new Error('Invalid response from agent');
       }
 
-      return data.audio;
+      return result.audio as string;
     } catch (err) {
       throw new Error(err instanceof Error ? err.message : 'Failed to communicate with AI agent');
     }
-  }, []);
+  }, [callAgent]);
 
   const playAudioResponse = useCallback(async (audioDataUri: string) => {
     try {
@@ -270,20 +263,21 @@ export const useVoiceRecording = () => {
         recognitionRef.current.stop();
       }
 
-      // Stop recording and get audio blob
-      const audioBlob = await stopRecording();
+      // Get the transcript from the ref
+      const transcript = lastTranscriptRef.current;
       
-      if (audioBlob.size > 0) {
-        const audioResponse = await sendToAgent(audioBlob);
-        await playAudioResponse(audioResponse);
-      } else {
-        // No audio recorded, restart listening
+      if (!transcript || transcript.trim() === '') {
+        // No transcript available, restart listening
         setStatus('listening');
         isProcessingRef.current = false;
         if (isCallActive && recognitionRef.current) {
           recognitionRef.current.start();
         }
+        return;
       }
+      
+      const audioResponse = await sendToAgent(transcript);
+      await playAudioResponse(audioResponse);
     } catch (err) {
       setStatus('listening');
       isProcessingRef.current = false;
@@ -300,7 +294,7 @@ export const useVoiceRecording = () => {
         }, 1000);
       }
     }
-  }, [isCallActive, stopRecording, sendToAgent, playAudioResponse]);
+  }, [isCallActive, sendToAgent, playAudioResponse]);
 
   const startCall = useCallback(async () => {
     if (!speechApiSupported) {

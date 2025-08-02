@@ -4,13 +4,9 @@ import { functions } from '../lib/firebase';
 export const useFirebaseFunctions = () => {
   const callAgentFunction = httpsCallable(functions, 'agentCall');
 
-  const callAgent = async (audioBlob: Blob) => {
+  const callAgent = async (transcript: string) => {
     try {
-      // Convert blob to base64
-      const arrayBuffer = await audioBlob.arrayBuffer();
-      const base64Audio = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-      
-      const result = await callAgentFunction({ audio: base64Audio });
+      const result = await callAgentFunction({ transcript });
       return result.data;
     } catch (error) {
       console.error('Error calling agent function:', error);

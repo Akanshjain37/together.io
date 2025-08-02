@@ -7,8 +7,6 @@
   },
   "dependencies": {
     "firebase-functions": "^4.4.1",
-    "openai": "^4.33.0",
-    "node-fetch": "^3.3.2",
-    "busboy": "^1.6.0"
+    "node-fetch": "^3.3.2"
   }
 }
