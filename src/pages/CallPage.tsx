@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { VoiceIndicator } from '@/components/VoiceIndicator';
 import { useElevenLabsStreaming } from '@/hooks/useElevenLabsStreaming';
 import { PATIENT_AGENTS, getAgentById } from '@/config/agents';
-import { Phone, PhoneOff, Mic, AlertCircle, Chrome, Bug, Eye, EyeOff, Users } from 'lucide-react';
+import { Phone, PhoneOff, Mic, AlertCircle, Chrome, Bug, Eye, EyeOff, Users, User } from 'lucide-react';
 
 const CallPage = () => {
   const navigate = useNavigate();
