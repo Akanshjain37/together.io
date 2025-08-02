@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { Conversation } from '@elevenlabs/client';
 import { useFirebaseFunctions } from './useFirebaseFunctions';
 
 type VoiceStatus = 'idle' | 'connecting' | 'listening' | 'speaking' | 'error';
@@ -10,222 +11,231 @@ export const useElevenLabsStreaming = () => {
   const [isCallActive, setIsCallActive] = useState<boolean>(false);
   const [transcript, setTranscript] = useState<string>('');
   const [agentResponse, setAgentResponse] = useState<string>('');
-  
-  const wsRef = useRef<WebSocket | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
 
+  const conversationRef = useRef<Conversation | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const isStartingRef = useRef<boolean>(false);
+  const isMountedRef = useRef<boolean>(true);
+  const inputEnabledRef = useRef(false);
   const { getSignedUrl } = useFirebaseFunctions();
 
-  const requestPermission = useCallback(async () => {
+  const safeSendAudio = useCallback((payload: any) => {
+    const conv = conversationRef.current;
+    if (!conv || typeof conv.isOpen !== 'function' || !conv.isOpen()) return;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      setHasPermission(true);
-      setError(null);
-      streamRef.current = stream;
-      return true;
-    } catch (err) {
-      setError('Microphone access denied. Please allow microphone access to use this feature.');
-      setHasPermission(false);
-      return false;
+      // The SDK handles audio internally, so we don't need to send manually
+      console.log('Audio would be sent:', payload);
+    } catch (e) {
+      console.warn('Skipped send after socket closed', e);
     }
   }, []);
 
-  const startCall = useCallback(async () => {
-    if (!hasPermission) {
-      const granted = await requestPermission();
-      if (!granted) return false;
-    }
+  const safeSetStatus = useCallback((s: VoiceStatus) => {
+    if (isMountedRef.current) setStatus(s);
+  }, []);
+  const safeSetError = useCallback((e: string | null) => {
+    if (isMountedRef.current) setError(e);
+  }, []);
+  const safeSetIsCallActive = useCallback((v: boolean) => {
+    if (isMountedRef.current) setIsCallActive(v);
+  }, []);
+  const safeSetAgentResponse = useCallback((r: string) => {
+    if (isMountedRef.current) setAgentResponse(r);
+  }, []);
+  const safeSetTranscript = useCallback((t: string) => {
+    if (isMountedRef.current) setTranscript(t);
+  }, []);
 
+  const requestPermission = useCallback(async () => {
     try {
-      setStatus('connecting');
-      setError(null);
-      setIsCallActive(true);
-
-      // Get signed URL from function
-      const result = await getSignedUrl();
-      const signedUrl = result.signedUrl;
-
-      console.log('Connecting to ElevenLabs WebSocket...');
-      
-      // Connect to WebSocket
-      const ws = new WebSocket(signedUrl);
-      wsRef.current = ws;
-
-      ws.onopen = () => {
-        console.log('WebSocket connected to ElevenLabs agent');
-        setStatus('listening');
-        
-        // Send initiation message
-        ws.send(JSON.stringify({
-          type: 'conversation_init',
-          data: {
-            voice_id: '21m00Tcm4TlvDq8ikWAM'
-          }
-        }));
-
-        // Set up heartbeat to keep connection alive
-        const heartbeat = setInterval(() => {
-          if (ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: 'ping' }));
-          } else {
-            clearInterval(heartbeat);
-          }
-        }, 30000); // Send ping every 30 seconds
-
-        // Start recording and streaming audio
-        if (streamRef.current) {
-          const mediaRecorder = new MediaRecorder(streamRef.current, {
-            mimeType: 'audio/webm;codecs=opus'
-          });
-          mediaRecorderRef.current = mediaRecorder;
-
-          mediaRecorder.ondataavailable = (event) => {
-            if (event.data.size > 0 && ws.readyState === WebSocket.OPEN) {
-              // Convert audio blob to base64 and send
-              const reader = new FileReader();
-              reader.onload = () => {
-                const base64Audio = reader.result as string;
-                console.log('Sending audio chunk, size:', event.data.size);
-                ws.send(JSON.stringify({
-                  type: 'audio',
-                  data: base64Audio.split(',')[1] // Remove data:audio/webm;base64, prefix
-                }));
-              };
-              reader.readAsDataURL(event.data);
-            }
-          };
-
-          mediaRecorder.start(100); // Send audio chunks every 100ms
-          console.log('Started recording audio...');
-        }
-      };
-
-      ws.onmessage = (event) => {
-        const data = JSON.parse(event.data);
-        console.log('WebSocket message:', data);
-        
-        if (data.type === 'conversation_initiation_metadata') {
-          console.log('Conversation initiated with metadata:', data.conversation_initiation_metadata_event);
-          // Keep the connection alive after initiation
-          
-          // Send a test message to see if the agent responds
-          setTimeout(() => {
-            if (ws.readyState === WebSocket.OPEN) {
-              console.log('Sending test message to agent...');
-              ws.send(JSON.stringify({
-                type: 'text',
-                data: 'Hello, can you hear me?'
-              }));
-            }
-          }, 1000);
-        } else if (data.type === 'agent_response') {
-          setAgentResponse(data.text || 'Agent responded');
-          setStatus('speaking');
-          
-          // Play audio response
-          if (data.audio) {
-            const audio = new Audio(data.audio);
-            currentAudioRef.current = audio;
-            audio.onended = () => {
-              setStatus('listening');
-            };
-            audio.play();
-          }
-        } else if (data.type === 'transcript') {
-          setTranscript(data.text || '');
-        } else if (data.type === 'error') {
-          console.error('Agent error:', data.error);
-          setError(`Agent error: ${data.error}`);
-          setStatus('error');
-        } else if (data.type === 'text') {
-          console.log('Received text message:', data);
-          setTranscript(data.text || '');
-        } else if (data.type === 'audio') {
-          console.log('Received audio message:', data);
-          // Play received audio
-          if (data.audio) {
-            const audio = new Audio(data.audio);
-            currentAudioRef.current = audio;
-            audio.onended = () => {
-              setStatus('listening');
-            };
-            audio.play();
-          }
-        } else {
-          console.log('Unhandled message type:', data.type, data);
-        }
-      };
-
-      ws.onerror = (error) => {
-        console.error('WebSocket error:', error);
-        setError('WebSocket connection failed');
-        setStatus('error');
-      };
-
-      ws.onclose = (event) => {
-        console.log('WebSocket disconnected:', event.code, event.reason);
-        setStatus('idle');
-        setIsCallActive(false);
-        
-        if (event.code !== 1000) {
-          setError(`WebSocket closed unexpectedly: ${event.code} - ${event.reason}`);
-        }
-      };
-
+      if (streamRef.current) {
+        setHasPermission(true);
+        safeSetError(null);
+        return true;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      setHasPermission(true);
+      safeSetError(null);
+      streamRef.current = stream;
       return true;
     } catch (err) {
-      console.error('Failed to start call:', err);
-      setError('Failed to start call. Please check your microphone.');
-      setIsCallActive(false);
-      setStatus('idle');
+      safeSetError('Microphone access denied. Please allow microphone access to use this feature.');
+      setHasPermission(false);
       return false;
     }
-  }, [hasPermission, requestPermission, getSignedUrl]);
+  }, [safeSetError]);
 
-  const endCall = useCallback(() => {
-    setIsCallActive(false);
-    
-    // Close WebSocket
-    if (wsRef.current) {
-      wsRef.current.close();
-      wsRef.current = null;
+  const endCall = useCallback(async () => {
+    safeSetIsCallActive(false);
+    inputEnabledRef.current = false;
+
+    if (conversationRef.current) {
+      try {
+        await conversationRef.current.endSession();
+      } catch (_) {
+        // swallow intentionally
+      }
+      conversationRef.current = null;
     }
 
-    // Stop recording
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
-      mediaRecorderRef.current.stop();
-      mediaRecorderRef.current = null;
-    }
-
-    // Stop current audio
-    if (currentAudioRef.current) {
-      currentAudioRef.current.pause();
-      currentAudioRef.current = null;
-    }
-
-    // Stop media stream
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
     }
 
-    setStatus('idle');
-    setTranscript('');
-    setAgentResponse('');
-  }, []);
+    safeSetStatus('idle');
+    safeSetTranscript('');
+    safeSetAgentResponse('');
+  }, [safeSetAgentResponse, safeSetIsCallActive, safeSetStatus, safeSetTranscript]);
+
+  const startCall = useCallback(async () => {
+    if (isCallActive || status === 'connecting' || isStartingRef.current) return false;
+    isStartingRef.current = true;
+
+    try {
+      if (!hasPermission) {
+        const granted = await requestPermission();
+        if (!granted) return false;
+      }
+
+      if (conversationRef.current) {
+        try {
+          await conversationRef.current.endSession();
+        } catch (_) {}
+        conversationRef.current = null;
+      }
+
+      safeSetStatus('connecting');
+      safeSetError(null);
+
+      const signedUrl = await getSignedUrl('agent_2301k1ndm0fjegva7rzj9kf44m78');
+      console.log('Got signed URL, starting conversation...');
+
+      // Start conversation with ElevenLabs SDK
+      const conversation = await Conversation.startSession({
+        signedUrl,
+        onConnect: ({ conversationId }) => {
+          console.log('Connected to conversation:', conversationId);
+          safeSetStatus('listening');
+          safeSetIsCallActive(true);
+          
+          // Add a small delay before enabling input to avoid race conditions
+          setTimeout(() => {
+            inputEnabledRef.current = true;
+            console.log('Input enabled after connection delay');
+          }, 1000);
+        },
+        onMessage: ({ message, source }) => {
+          console.log('Message:', source, message);
+          if (source === 'ai') {
+            safeSetAgentResponse(message);
+          } else {
+            safeSetTranscript(message);
+          }
+        },
+        onModeChange: ({ mode }) => {
+          console.log('Mode changed to:', mode);
+          if (mode === 'speaking') {
+            safeSetStatus('speaking');
+          } else if (mode === 'listening') {
+            safeSetStatus('listening');
+          }
+        },
+        onStatusChange: ({ status: connectionStatus }) => {
+          console.log('Connection status:', connectionStatus);
+          if (connectionStatus === 'connected') {
+            inputEnabledRef.current = true;
+          } else {
+            inputEnabledRef.current = false;
+          }
+          if (connectionStatus === 'disconnected') {
+            safeSetStatus('idle');
+            safeSetIsCallActive(false);
+          }
+        },
+        onError: (message, context) => {
+          console.error('Conversation error:', message, context);
+          inputEnabledRef.current = false;
+          safeSetError(`Conversation error: ${message}`);
+          safeSetStatus('error');
+          safeSetIsCallActive(false);
+        },
+        onDisconnect: () => {
+          console.log('Conversation disconnected');
+          inputEnabledRef.current = false;
+          safeSetStatus('idle');
+          safeSetIsCallActive(false);
+        },
+        onDebug: debugInfo => {
+          console.log('Debug info:', debugInfo);
+        },
+      });
+
+      conversationRef.current = conversation;
+      console.log('Conversation started successfully');
+      
+      // Test if the agent responds to text messages
+      setTimeout(() => {
+        if (conversationRef.current && conversationRef.current.isOpen()) {
+          console.log('Testing agent with text message...');
+          try {
+            conversationRef.current.sendUserMessage('Hello, can you hear me?');
+          } catch (e) {
+            console.error('Failed to send test message:', e);
+          }
+        }
+      }, 2000);
+      
+      return true;
+    } catch (err) {
+      console.error('Failed to start call:', err);
+      safeSetError('Failed to start call. Please check your microphone and try again.');
+      safeSetIsCallActive(false);
+      safeSetStatus('idle');
+      return false;
+    } finally {
+      isStartingRef.current = false;
+    }
+  }, [
+    hasPermission,
+    requestPermission,
+    getSignedUrl,
+    isCallActive,
+    status,
+    safeSetAgentResponse,
+    safeSetError,
+    safeSetIsCallActive,
+    safeSetStatus,
+  ]);
 
   const resetError = useCallback(() => {
-    setError(null);
-  }, []);
+    safeSetError(null);
+  }, [safeSetError]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      endCall();
+      isMountedRef.current = false;
+      void endCall();
     };
   }, [endCall]);
+
+  // Suppress WebSocket errors from ElevenLabs SDK internals
+  useEffect(() => {
+    const originalConsoleError = console.error;
+    console.error = (...args) => {
+      const message = args[0];
+      if (typeof message === 'string' && message.includes('WebSocket is already in CLOSING or CLOSED state')) {
+        // Suppress this specific error from ElevenLabs SDK
+        console.warn('Suppressed WebSocket error from ElevenLabs SDK:', ...args);
+        return;
+      }
+      originalConsoleError.apply(console, args);
+    };
+
+    return () => {
+      console.error = originalConsoleError;
+    };
+  }, []);
 
   return {
     status,
@@ -239,4 +249,4 @@ export const useElevenLabsStreaming = () => {
     endCall,
     resetError,
   };
-}; 
+};
