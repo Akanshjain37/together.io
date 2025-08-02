@@ -1,16 +1,17 @@
 import { initializeApp } from 'firebase/app';
 import { getFunctions, connectFunctionsEmulator } from 'firebase/functions';
 
-// Your Firebase configuration
-// You'll need to replace these with your actual Firebase project config
+// Firebase configuration for together-io project
+// Replace these values with the actual ones from Firebase Console
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  apiKey: "AIzaSyD2sjFkdY5xfgEQ7GJrUlU6LM5MWlC3_nU",
+  authDomain: "together-io.firebaseapp.com",
+  projectId: "together-io",
+  storageBucket: "together-io.firebasestorage.app",
+  messagingSenderId: "436930905298",
+  appId: "1:436930905298:web:670e365c2d3327a6c2590b"
 };
+
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);

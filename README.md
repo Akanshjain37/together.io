@@ -100,15 +100,15 @@ This project uses Firebase for backend services including Cloud Functions.
    - Copy `env.example` to `.env.local`
    - Fill in your Firebase project configuration values
    - Set up the following environment variables in your Firebase project:
-     - `OPENAI_API_KEY` – API key for OpenAI Whisper
+     - `ANTHROPIC_API_KEY` – API key for Claude AI
      - `ELEVENLABS_API_KEY` – API key for ElevenLabs text‑to‑speech
      - `ELEVENLABS_VOICE_ID` *(optional)* – Voice ID to use for generated speech
 
 ### Firebase Cloud Functions
 
 This project includes a `functions` directory with a Cloud Function named `agentCall`.
-The function accepts an audio recording, transcribes it using OpenAI Whisper and
-returns a spoken reply generated with ElevenLabs.
+The function accepts a transcript from the browser's speech recognition, sends it to Claude AI,
+and returns a spoken reply generated with ElevenLabs.
 
 Deploy the function with:
 

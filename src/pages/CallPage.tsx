@@ -17,6 +17,7 @@ const CallPage = () => {
     speechApiSupported,
     currentTranscript,
     finalTranscript,
+    claudeResponse,
     requestPermission,
     startCall,
     endCall,
@@ -81,6 +82,13 @@ const CallPage = () => {
               <label className="text-xs text-slate-400 block mb-1">Final Transcript:</label>
               <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
                 {finalTranscript || 'No final transcript yet'}
+              </div>
+            </div>
+            
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">Claude's Response:</label>
+              <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
+                {claudeResponse || 'Waiting for Claude...'}
               </div>
             </div>
             

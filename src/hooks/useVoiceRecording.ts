@@ -18,6 +18,7 @@ export const useVoiceRecording = () => {
   const [speechApiSupported, setSpeechApiSupported] = useState<boolean>(false);
   const [currentTranscript, setCurrentTranscript] = useState<string>('');
   const [finalTranscript, setFinalTranscript] = useState<string>('');
+  const [claudeResponse, setClaudeResponse] = useState<string>('');
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -193,6 +194,11 @@ export const useVoiceRecording = () => {
       
       if (!result || typeof result !== 'object' || !('audio' in result)) {
         throw new Error('Invalid response from agent');
+      }
+
+      // Store Claude's response for dev mode
+      if (result.claudeResponse) {
+        setClaudeResponse(result.claudeResponse);
       }
 
       return result.audio as string;
@@ -397,6 +403,7 @@ export const useVoiceRecording = () => {
     speechApiSupported,
     currentTranscript,
     finalTranscript,
+    claudeResponse,
     requestPermission,
     startCall,
     endCall,
