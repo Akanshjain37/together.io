@@ -1,18 +1,22 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { VoiceIndicator } from '@/components/VoiceIndicator';
 import { useVoiceRecording } from '@/hooks/useVoiceRecording';
-import { Phone, PhoneOff, Mic, AlertCircle, Chrome } from 'lucide-react';
+import { Phone, PhoneOff, Mic, AlertCircle, Chrome, Bug, Eye, EyeOff } from 'lucide-react';
 
 const CallPage = () => {
   const navigate = useNavigate();
+  const [devMode, setDevMode] = useState(false);
+  
   const {
     status,
     error,
     hasPermission,
     isCallActive,
     speechApiSupported,
+    currentTranscript,
+    finalTranscript,
     requestPermission,
     startCall,
     endCall,
@@ -26,6 +30,8 @@ const CallPage = () => {
     }
   }, [requestPermission, speechApiSupported]);
 
+
+
   const handleStartCall = async () => {
     resetError();
     const success = await startCall();
@@ -36,11 +42,57 @@ const CallPage = () => {
 
   const handleEndCall = () => {
     endCall();
-    navigate('/');
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex flex-col">
+      {/* Dev Mode Toggle */}
+      <div className="absolute top-4 right-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setDevMode(!devMode)}
+          className="text-slate-400 hover:text-white"
+        >
+          {devMode ? <EyeOff className="w-4 h-4 mr-2" /> : <Bug className="w-4 h-4 mr-2" />}
+          {devMode ? 'Hide Debug' : 'Dev Mode'}
+        </Button>
+      </div>
+
+      {/* Dev Mode Debug Panel */}
+      {devMode && (
+        <div className="absolute top-16 right-4 w-80 bg-slate-800/90 border border-slate-600 rounded-lg p-4 z-10">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-semibold text-white">Debug Panel</h3>
+            <div className="text-xs text-slate-400">
+              Status: {status}
+            </div>
+          </div>
+          
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">Current Transcript:</label>
+              <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
+                {currentTranscript || 'Listening...'}
+              </div>
+            </div>
+            
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">Final Transcript:</label>
+              <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
+                {finalTranscript || 'No final transcript yet'}
+              </div>
+            </div>
+            
+            <div className="text-xs text-slate-400">
+              <div>Call Active: {isCallActive ? 'Yes' : 'No'}</div>
+              <div>Has Permission: {hasPermission ? 'Yes' : 'No'}</div>
+              <div>Speech API: {speechApiSupported ? 'Supported' : 'Not Supported'}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Call Header */}
       <div className="flex-shrink-0 p-6 text-center">
         <div className="max-w-sm mx-auto">

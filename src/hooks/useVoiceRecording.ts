@@ -16,6 +16,8 @@ export const useVoiceRecording = () => {
   const [hasPermission, setHasPermission] = useState<boolean>(false);
   const [isCallActive, setIsCallActive] = useState<boolean>(false);
   const [speechApiSupported, setSpeechApiSupported] = useState<boolean>(false);
+  const [currentTranscript, setCurrentTranscript] = useState<string>('');
+  const [finalTranscript, setFinalTranscript] = useState<string>('');
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -70,23 +72,30 @@ export const useVoiceRecording = () => {
     };
 
     recognition.onresult = (event: any) => {
-      let finalTranscript = '';
-      let interimTranscript = '';
+      let finalTranscriptText = '';
+      let interimTranscriptText = '';
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const transcript = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          finalTranscript += transcript;
+          finalTranscriptText += transcript;
         } else {
-          interimTranscript += transcript;
+          interimTranscriptText += transcript;
         }
       }
 
-      const currentTranscript = finalTranscript || interimTranscript;
-      if (currentTranscript.trim()) {
+      const currentTranscriptText = finalTranscriptText || interimTranscriptText;
+      
+      // Update state for debug panel
+      setCurrentTranscript(currentTranscriptText);
+      if (finalTranscriptText) {
+        setFinalTranscript(finalTranscriptText);
+      }
+      
+      if (currentTranscriptText.trim()) {
         hasSpokenContent = true;
-        lastTranscript = currentTranscript;
-        lastTranscriptRef.current = currentTranscript; // Store in ref for access in processUserTurn
+        lastTranscript = currentTranscriptText;
+        lastTranscriptRef.current = currentTranscriptText; // Store in ref for access in processUserTurn
         
         // Clear any existing silence timer
         if (silenceTimerRef.current) {
@@ -386,6 +395,8 @@ export const useVoiceRecording = () => {
     hasPermission,
     isCallActive,
     speechApiSupported,
+    currentTranscript,
+    finalTranscript,
     requestPermission,
     startCall,
     endCall,
