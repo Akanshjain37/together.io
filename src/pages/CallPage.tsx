@@ -20,6 +20,10 @@ const CallPage = () => {
     startCall,
     endCall,
     resetError,
+    userName,
+    setUserName,
+    caregiverName,
+    setCaregiverName,
   } = useElevenLabsStreaming();
 
   useEffect(() => {
@@ -65,6 +69,28 @@ const CallPage = () => {
           </div>
           
           <div className="space-y-3">
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">User Name:</label>
+              <input
+                type="text"
+                value={userName}
+                onChange={(e) => setUserName(e.target.value)}
+                className="w-full bg-slate-700/50 border border-slate-600 rounded p-2 text-sm text-white"
+                placeholder="Enter user name"
+              />
+            </div>
+            
+            <div>
+              <label className="text-xs text-slate-400 block mb-1">Caregiver Name:</label>
+              <input
+                type="text"
+                value={caregiverName}
+                onChange={(e) => setCaregiverName(e.target.value)}
+                className="w-full bg-slate-700/50 border border-slate-600 rounded p-2 text-sm text-white"
+                placeholder="Enter caregiver name"
+              />
+            </div>
+            
             <div>
               <label className="text-xs text-slate-400 block mb-1">Real-time Transcript:</label>
               <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">

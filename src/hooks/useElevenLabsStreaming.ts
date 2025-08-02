@@ -4,6 +4,9 @@ import { useFirebaseFunctions } from './useFirebaseFunctions';
 
 type VoiceStatus = 'idle' | 'connecting' | 'listening' | 'speaking' | 'error';
 
+// Utility function for delays
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+
 export const useElevenLabsStreaming = () => {
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -11,24 +14,14 @@ export const useElevenLabsStreaming = () => {
   const [isCallActive, setIsCallActive] = useState<boolean>(false);
   const [transcript, setTranscript] = useState<string>('');
   const [agentResponse, setAgentResponse] = useState<string>('');
-
-  const conversationRef = useRef<Conversation | null>(null);
+  const [userName, setUserName] = useState<string>('Patient');
+  const [caregiverName, setCaregiverName] = useState<string>('Dr. Smith');
+  
   const streamRef = useRef<MediaStream | null>(null);
+  const conversationRef = useRef<Conversation | null>(null);
   const isStartingRef = useRef<boolean>(false);
   const isMountedRef = useRef<boolean>(true);
-  const inputEnabledRef = useRef(false);
   const { getSignedUrl } = useFirebaseFunctions();
-
-  const safeSendAudio = useCallback((payload: any) => {
-    const conv = conversationRef.current;
-    if (!conv || typeof conv.isOpen !== 'function' || !conv.isOpen()) return;
-    try {
-      // The SDK handles audio internally, so we don't need to send manually
-      console.log('Audio would be sent:', payload);
-    } catch (e) {
-      console.warn('Skipped send after socket closed', e);
-    }
-  }, []);
 
   const safeSetStatus = useCallback((s: VoiceStatus) => {
     if (isMountedRef.current) setStatus(s);
@@ -65,9 +58,32 @@ export const useElevenLabsStreaming = () => {
     }
   }, [safeSetError]);
 
+  // Retry logic for startSession to handle WebSocket race conditions
+  const startSessionWithRetry = useCallback(async (opts: any) => {
+    try {
+      return await Conversation.startSession(opts);
+    } catch (e: any) {
+      if (typeof e?.message === 'string' && e.message.includes('WebSocket is already in CLOSING or CLOSED state')) {
+        console.log('WebSocket race condition detected, retrying after delay...');
+        await sleep(200);
+        return await Conversation.startSession(opts);
+      }
+      throw e;
+    }
+  }, []);
+
+  // Safe message sending that only works when connected
+  const safeSendUserMessage = useCallback((msg: string) => {
+    const conv = conversationRef.current;
+    if (conv && typeof conv.isOpen === 'function' && conv.isOpen()) {
+      conv.sendUserMessage(msg);
+    } else {
+      console.warn('Cannot send message, not connected');
+    }
+  }, []);
+
   const endCall = useCallback(async () => {
     safeSetIsCallActive(false);
-    inputEnabledRef.current = false;
 
     if (conversationRef.current) {
       try {
@@ -98,11 +114,12 @@ export const useElevenLabsStreaming = () => {
         if (!granted) return false;
       }
 
+      // Proper cleanup with timing to avoid race conditions
       if (conversationRef.current) {
-        try {
-          await conversationRef.current.endSession();
-        } catch (_) {}
-        conversationRef.current = null;
+        await conversationRef.current.endSession();
+      } else {
+        // Give the SDK a moment to fully clean up to avoid the known race
+        await sleep(300);
       }
 
       safeSetStatus('connecting');
@@ -110,59 +127,37 @@ export const useElevenLabsStreaming = () => {
 
       const signedUrl = await getSignedUrl('agent_2301k1ndm0fjegva7rzj9kf44m78');
       console.log('Got signed URL, starting conversation...');
+      console.log('Signed URL:', signedUrl);
 
-      // Start conversation with ElevenLabs SDK
-      const conversation = await Conversation.startSession({
-        signedUrl,
+      // Use retry logic for startSession
+      const conversation = await startSessionWithRetry({ 
+        signedUrl, // not `origin`
+        connectionType: 'websocket',
+        user_id: `user_${Date.now()}`, // optional mapping to your end user
+        dynamicVariables: {
+          user_name: userName,
+          caregiver_name: caregiverName,
+          userId: `user_${Date.now()}`,
+          sessionId: `session_${Date.now()}`,
+          timestamp: Date.now(),
+        },
+        // if you need to override system prompt/language, enable overrides in the agent dashboard and use the documented override shape instead of `overrides.client`
         onConnect: ({ conversationId }) => {
           console.log('Connected to conversation:', conversationId);
           safeSetStatus('listening');
           safeSetIsCallActive(true);
-          
-          // Add a small delay before enabling input to avoid race conditions
-          setTimeout(() => {
-            inputEnabledRef.current = true;
-            console.log('Input enabled after connection delay');
-          }, 1000);
         },
         onMessage: ({ message, source }) => {
-          console.log('Message:', source, message);
-          if (source === 'ai') {
-            safeSetAgentResponse(message);
-          } else {
-            safeSetTranscript(message);
-          }
-        },
-        onModeChange: ({ mode }) => {
-          console.log('Mode changed to:', mode);
-          if (mode === 'speaking') {
-            safeSetStatus('speaking');
-          } else if (mode === 'listening') {
-            safeSetStatus('listening');
-          }
-        },
-        onStatusChange: ({ status: connectionStatus }) => {
-          console.log('Connection status:', connectionStatus);
-          if (connectionStatus === 'connected') {
-            inputEnabledRef.current = true;
-          } else {
-            inputEnabledRef.current = false;
-          }
-          if (connectionStatus === 'disconnected') {
-            safeSetStatus('idle');
-            safeSetIsCallActive(false);
-          }
+          if (source === 'ai') safeSetAgentResponse(message);
+          else safeSetTranscript(message);
         },
         onError: (message, context) => {
           console.error('Conversation error:', message, context);
-          inputEnabledRef.current = false;
           safeSetError(`Conversation error: ${message}`);
           safeSetStatus('error');
           safeSetIsCallActive(false);
         },
         onDisconnect: () => {
-          console.log('Conversation disconnected');
-          inputEnabledRef.current = false;
           safeSetStatus('idle');
           safeSetIsCallActive(false);
         },
@@ -176,10 +171,10 @@ export const useElevenLabsStreaming = () => {
       
       // Test if the agent responds to text messages
       setTimeout(() => {
-        if (conversationRef.current && conversationRef.current.isOpen()) {
+        if (conversationRef.current && typeof conversationRef.current.isOpen === 'function' && conversationRef.current.isOpen()) {
           console.log('Testing agent with text message...');
           try {
-            conversationRef.current.sendUserMessage('Hello, can you hear me?');
+            safeSendUserMessage('Hello, can you hear me?');
           } catch (e) {
             console.error('Failed to send test message:', e);
           }
@@ -202,16 +197,22 @@ export const useElevenLabsStreaming = () => {
     getSignedUrl,
     isCallActive,
     status,
+    conversationRef.current,
     safeSetAgentResponse,
     safeSetError,
     safeSetIsCallActive,
     safeSetStatus,
+    startSessionWithRetry,
+    safeSendUserMessage,
+    userName,
+    caregiverName,
   ]);
 
   const resetError = useCallback(() => {
     safeSetError(null);
   }, [safeSetError]);
 
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
       isMountedRef.current = false;
@@ -248,5 +249,9 @@ export const useElevenLabsStreaming = () => {
     startCall,
     endCall,
     resetError,
+    userName,
+    setUserName,
+    caregiverName,
+    setCaregiverName,
   };
 };
