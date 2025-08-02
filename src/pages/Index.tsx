@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Phone, Mic, Zap } from 'lucide-react';
+import { Phone, Mic, Zap, LayoutDashboard } from 'lucide-react';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -53,18 +53,30 @@ const Index = () => {
 
         {/* CTA */}
         <div className="space-y-4">
-          <Button
-            onClick={handleStartCall}
-            size="lg"
-            variant="hero"
-            className="text-lg px-8 py-4 h-auto"
-          >
-            <Phone className="w-6 h-6" />
-            Start Call
-          </Button>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button
+              onClick={handleStartCall}
+              size="lg"
+              variant="hero"
+              className="text-lg px-8 py-4 h-auto"
+            >
+              <Phone className="w-6 h-6" />
+              Start Call
+            </Button>
+            
+            <Button
+              onClick={() => navigate('/dashboard')}
+              size="lg"
+              variant="outline"
+              className="text-lg px-8 py-4 h-auto"
+            >
+              <LayoutDashboard className="w-6 h-6" />
+              View Dashboard
+            </Button>
+          </div>
           
           <p className="text-sm text-muted-foreground">
-            Click to begin your voice conversation with the AI agent
+            Start a voice conversation or manage patient care information
           </p>
         </div>
       </div>
