@@ -1,0 +1,23 @@
+{
+  "patient_name": "Helen",
+  "patient_age": "82",
+  "grandchild_name": "Emma",
+  "grandchild_age": "16",
+  "medical_condition": "Early-Moderate Alzheimer's Disease",
+  "living_situation": "Lives with daughter Sarah, has home health aide 3x/week",
+  "family_context": "Daughter Sarah (primary caregiver), Son-in-law David, Grandson Michael (14, plays piano)",
+  "favorite_activities": "Looking at photo albums, listening to 1960s-70s music, simple baking, flower gardening",
+  "safe_conversation_topics": "Grandchildren, cooking recipes, flowers, old music, family traditions, simple daily activities",
+  "grandchild_personality": "Sweet, patient, artistic, loves reading, very gentle with grandma, doesn't correct memory lapses",
+  "pleasant_topics": "Baking cookies together, bedtime stories, Christmas traditions, teaching Emma about flowers, singing lullabies",
+  "current_family_status": "Sarah visits daily, Michael plays piano on weekends, David helps with care, Emma visits twice weekly",
+  "recent_positive_experiences": "Emma's last visit where they looked at photo albums, listening to favorite old songs, successful baking session",
+  "current_day": "Saturday",
+  "current_time": "10:30 AM",
+  "rag_files": [
+    "Helen_Past_Conversations.txt",
+    "Helen_Family_Context.txt",
+    "Helen_Medical_History.txt",
+    "Elderly_Medical_Protocols.txt"
+  ]
+}

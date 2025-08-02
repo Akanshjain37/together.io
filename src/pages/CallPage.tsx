@@ -3,12 +3,36 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { VoiceIndicator } from '@/components/VoiceIndicator';
 import { useElevenLabsStreaming } from '@/hooks/useElevenLabsStreaming';
-import { Phone, PhoneOff, Mic, AlertCircle, Chrome, Bug, Eye, EyeOff } from 'lucide-react';
+import { PATIENT_AGENTS, getAgentById } from '@/config/agents';
+import { Phone, PhoneOff, Mic, AlertCircle, Chrome, Bug, Eye, EyeOff, Users } from 'lucide-react';
 
 const CallPage = () => {
   const navigate = useNavigate();
   const [devMode, setDevMode] = useState(false);
+  const [selectedPatientId, setSelectedPatientId] = useState('helen');
+  const [patientConfig, setPatientConfig] = useState<any>(null);
   
+  // Load patient configuration when selection changes
+  useEffect(() => {
+    const loadPatientConfig = async () => {
+      const agent = getAgentById(selectedPatientId);
+      if (agent?.configFile) {
+        try {
+          const response = await fetch(`/${agent.configFile}`);
+          const config = await response.json();
+          setPatientConfig(config);
+        } catch (error) {
+          console.error('Failed to load patient config:', error);
+          setPatientConfig(null);
+        }
+      } else {
+        setPatientConfig(null);
+      }
+    };
+
+    loadPatientConfig();
+  }, [selectedPatientId]);
+
   const {
     status,
     error,
@@ -20,11 +44,7 @@ const CallPage = () => {
     startCall,
     endCall,
     resetError,
-    userName,
-    setUserName,
-    caregiverName,
-    setCaregiverName,
-  } = useElevenLabsStreaming();
+  } = useElevenLabsStreaming({ patientId: selectedPatientId });
 
   useEffect(() => {
     // Request permission when component mounts
@@ -53,74 +73,78 @@ const CallPage = () => {
           onClick={() => setDevMode(!devMode)}
           className="text-slate-400 hover:text-white"
         >
-          {devMode ? <EyeOff className="w-4 h-4 mr-2" /> : <Bug className="w-4 h-4 mr-2" />}
-          {devMode ? 'Hide Debug' : 'Dev Mode'}
+          {devMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </Button>
+      </div>
+
+      {/* Patient Selection */}
+      <div className="absolute top-4 left-4">
+        <div className="bg-slate-800/50 backdrop-blur-sm rounded-lg p-3 border border-slate-600">
+          <div className="flex items-center gap-2 mb-2">
+            <Users className="w-4 h-4 text-slate-400" />
+            <span className="text-sm text-slate-300">Patient:</span>
+          </div>
+          <select
+            value={selectedPatientId}
+            onChange={(e) => setSelectedPatientId(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="helen">Helen (Alzheimer's Patient)</option>
+            <option value="robert">Robert (Heart Patient)</option>
+            <option value="doctor">Dr. Medical Companion</option>
+          </select>
+          {patientConfig && (
+            <div className="mt-2 text-xs text-slate-400">
+              {patientConfig.patient_name} ({patientConfig.patient_age})
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Dev Mode Debug Panel */}
       {devMode && (
         <div className="absolute top-16 right-4 w-80 bg-slate-800/90 border border-slate-600 rounded-lg p-4 z-10">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-white">Debug Panel</h3>
-            <div className="text-xs text-slate-400">
-              Status: {status}
-            </div>
+          <div className="flex items-center gap-2 mb-3">
+            <Bug className="w-4 h-4 text-orange-400" />
+            <span className="text-sm font-medium text-white">Debug Panel</span>
           </div>
           
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">User Name:</label>
-              <input
-                type="text"
-                value={userName}
-                onChange={(e) => setUserName(e.target.value)}
-                className="w-full bg-slate-700/50 border border-slate-600 rounded p-2 text-sm text-white"
-                placeholder="Enter user name"
-              />
+          <div className="space-y-2 text-xs">
+            <div className="flex justify-between">
+              <span className="text-slate-400">Status:</span>
+              <span className="text-white">{status}</span>
             </div>
-            
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">Caregiver Name:</label>
-              <input
-                type="text"
-                value={caregiverName}
-                onChange={(e) => setCaregiverName(e.target.value)}
-                className="w-full bg-slate-700/50 border border-slate-600 rounded p-2 text-sm text-white"
-                placeholder="Enter caregiver name"
-              />
+            <div className="flex justify-between">
+              <span className="text-slate-400">Permission:</span>
+              <span className="text-white">{hasPermission ? 'Granted' : 'Denied'}</span>
             </div>
-            
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">Real-time Transcript:</label>
-              <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
-                {transcript || 'Listening...'}
+            <div className="flex justify-between">
+              <span className="text-slate-400">Call Active:</span>
+              <span className="text-white">{isCallActive ? 'Yes' : 'No'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Patient:</span>
+              <span className="text-white">{selectedPatientId}</span>
+            </div>
+            {patientConfig && (
+              <div className="mt-2 pt-2 border-t border-slate-600">
+                <div className="text-slate-300 font-medium mb-1">Patient Info:</div>
+                <div className="text-slate-400">{patientConfig.patient_name}, {patientConfig.patient_age}</div>
+                <div className="text-slate-400 text-xs mt-1">{patientConfig.medical_condition}</div>
               </div>
-            </div>
-            
-            <div>
-              <label className="text-xs text-slate-400 block mb-1">Agent Response:</label>
-              <div className="bg-slate-700/50 rounded p-2 min-h-[3rem] text-sm text-slate-200">
-                {agentResponse || 'Waiting for agent...'}
+            )}
+            {transcript && (
+              <div className="mt-2 pt-2 border-t border-slate-600">
+                <div className="text-slate-300 font-medium mb-1">Transcript:</div>
+                <div className="text-slate-400 text-xs">{transcript}</div>
               </div>
-            </div>
-            
-            <div className="text-xs text-slate-400">
-              <div>Call Active: {isCallActive ? 'Yes' : 'No'}</div>
-              <div>Has Permission: {hasPermission ? 'Yes' : 'No'}</div>
-              <div>WebSocket: {status === 'connecting' ? 'Connecting...' : status === 'listening' ? 'Connected' : 'Disconnected'}</div>
-            </div>
-
-            <div className="pt-2 border-t border-slate-600">
-              <Button
-                onClick={handleStartCall}
-                size="sm"
-                className="w-full"
-                disabled={isCallActive}
-              >
-                Test WebSocket Connection
-              </Button>
-            </div>
+            )}
+            {agentResponse && (
+              <div className="mt-2 pt-2 border-t border-slate-600">
+                <div className="text-slate-300 font-medium mb-1">Agent Response:</div>
+                <div className="text-slate-400 text-xs">{agentResponse}</div>
+              </div>
+            )}
           </div>
         </div>
       )}
