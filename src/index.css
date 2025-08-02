@@ -6,103 +6,107 @@
 
 @layer base {
   :root {
-    /* Core brand colors - modern tech aesthetic */
-    --background: 220 26% 8%;
-    --foreground: 220 8% 98%;
+    /* Elderly-friendly color palette */
+    --background: 45 25% 98%; /* Soft cream background */
+    --foreground: 210 11% 15%; /* Dark charcoal text */
 
-    --card: 220 20% 12%;
-    --card-foreground: 220 8% 98%;
+    --card: 0 0% 100%;
+    --card-foreground: 210 11% 15%;
 
-    --popover: 220 20% 12%;
-    --popover-foreground: 220 8% 98%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 11% 15%;
 
-    /* AI-themed primary - electric blue */
-    --primary: 200 100% 50%;
-    --primary-foreground: 220 26% 8%;
-    --primary-glow: 200 100% 60%;
+    /* Warm sage green primary */
+    --primary: 95 25% 45%; 
+    --primary-foreground: 0 0% 100%;
+    --primary-glow: 95 30% 55%;
 
-    /* Secondary - subtle purple */
-    --secondary: 260 20% 20%;
-    --secondary-foreground: 220 8% 98%;
+    /* Very light cream secondary */
+    --secondary: 45 25% 97%; 
+    --secondary-foreground: 210 11% 15%;
 
-    --muted: 220 20% 16%;
-    --muted-foreground: 220 8% 65%;
+    --muted: 45 25% 94%;
+    --muted-foreground: 210 8% 50%;
 
-    --accent: 280 60% 50%;
-    --accent-foreground: 220 8% 98%;
+    /* Gentle blue accent */
+    --accent: 215 50% 62%; 
+    --accent-foreground: 0 0% 100%;
 
-    /* Voice/audio themed colors */
+    /* Voice/audio themed colors - kept for compatibility */
     --listening: 120 60% 50%;
     --thinking: 45 100% 60%;
     --speaking: 200 100% 50%;
 
     --destructive: 0 84% 60%;
-    --destructive-foreground: 220 8% 98%;
+    --destructive-foreground: 210 40% 98%;
 
-    --border: 220 20% 20%;
-    --input: 220 20% 16%;
-    --ring: 200 100% 50%;
+    --border: 45 15% 88%;
+    --input: 45 15% 88%;
+    --ring: 95 25% 45%;
 
-    --radius: 1rem;
+    /* Elderly-friendly colors */
+    --success: 140 70% 45%;
+    --warning: 45 90% 55%;
+    --info: 215 50% 62%;
 
-    /* Gradients for modern look */
+    --radius: 0.75rem;
+
+    /* Gentle gradients */
     --gradient-primary: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)));
     --gradient-voice: linear-gradient(135deg, hsl(var(--listening)), hsl(var(--accent)));
-    --gradient-bg: linear-gradient(180deg, hsl(var(--background)), hsl(220 30% 6%));
+    --gradient-bg: linear-gradient(180deg, hsl(var(--background)), hsl(45 20% 96%));
 
-    /* Shadows and glows */
-    --shadow-glow: 0 0 40px hsl(var(--primary) / 0.3);
+    /* Soft shadows */
+    --shadow-glow: 0 4px 16px hsl(var(--primary) / 0.15);
     --shadow-voice: 0 0 20px hsl(var(--listening) / 0.4);
 
-    /* Animations */
+    /* Gentle animations */
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     --pulse-duration: 2s;
 
     --sidebar-background: 0 0% 98%;
-
     --sidebar-foreground: 240 5.3% 26.1%;
-
     --sidebar-primary: 240 5.9% 10%;
-
     --sidebar-primary-foreground: 0 0% 98%;
-
     --sidebar-accent: 240 4.8% 95.9%;
-
     --sidebar-accent-foreground: 240 5.9% 10%;
-
     --sidebar-border: 220 13% 91%;
-
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 210 15% 8%;
+    --foreground: 45 25% 95%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 210 15% 12%;
+    --card-foreground: 45 25% 95%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 210 15% 12%;
+    --popover-foreground: 45 25% 95%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 95 25% 55%;
+    --primary-foreground: 210 15% 8%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 210 15% 15%;
+    --secondary-foreground: 45 25% 95%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 210 15% 15%;
+    --muted-foreground: 210 10% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 215 50% 65%;
+    --accent-foreground: 210 15% 8%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 45 25% 95%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --border: 210 15% 20%;
+    --input: 210 15% 20%;
+    --ring: 95 25% 55%;
+
+    --success: 140 70% 55%;
+    --warning: 45 90% 65%;
+    --info: 215 50% 65%;
+
     --sidebar-background: 240 5.9% 10%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 224.3 76.3% 48%;
@@ -123,7 +127,39 @@
     @apply bg-background text-foreground;
     background: var(--gradient-bg);
     min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 18px;
+    line-height: 1.6;
   }
+  
+  /* Elderly-friendly text sizes */
+  .text-elderly-sm { font-size: 16px; }
+  .text-elderly-base { font-size: 18px; }
+  .text-elderly-lg { font-size: 20px; }
+  .text-elderly-xl { font-size: 24px; }
+  .text-elderly-2xl { font-size: 28px; }
+  
+  /* Touch-friendly interactive elements */
+  .touch-friendly {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  
+  /* Gentle animations */
+  .gentle-transition {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  
+  /* Status indicators */
+  .status-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .status-good { background-color: hsl(var(--success)); }
+  .status-warning { background-color: hsl(var(--warning)); }
+  .status-alert { background-color: hsl(var(--destructive)); }
 }
 
 @layer components {

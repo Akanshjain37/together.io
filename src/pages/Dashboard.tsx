@@ -1,39 +1,44 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { PatientOnboardSection } from "@/components/PatientOnboardSection"
-import { CaregiverSection } from "@/components/CaregiverSection"
-import { Users, Heart } from "lucide-react"
+import { PatientOverviewCard } from "@/components/PatientOverviewCard"
+import { MedicalDocumentsSection } from "@/components/MedicalDocumentsSection"
+import { ConversationHistorySection } from "@/components/ConversationHistorySection"
+import { HealthStatusOverview } from "@/components/HealthStatusOverview"
 
 export default function Dashboard() {
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-6">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold">Care Dashboard</h1>
-          <p className="text-muted-foreground mt-2">
-            Manage patient information and caregiver activities
+    <div className="min-h-screen bg-background p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Welcome Header */}
+        <div className="text-center py-6">
+          <h1 className="text-elderly-2xl font-bold text-foreground mb-2">
+            Welcome to Your Care Dashboard
+          </h1>
+          <p className="text-elderly-lg text-muted-foreground">
+            Everything you need to stay connected and healthy
           </p>
         </div>
 
-        <Tabs defaultValue="patient" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-2 lg:w-400">
-            <TabsTrigger value="patient" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              Patient Onboard
-            </TabsTrigger>
-            <TabsTrigger value="caregiver" className="flex items-center gap-2">
-              <Heart className="h-4 w-4" />
-              Caregiver
-            </TabsTrigger>
-          </TabsList>
+        {/* Patient Overview Section */}
+        <section>
+          <PatientOverviewCard />
+        </section>
 
-          <TabsContent value="patient">
-            <PatientOnboardSection />
-          </TabsContent>
+        {/* Main Content Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Left Column - Medical Documents */}
+          <section>
+            <MedicalDocumentsSection />
+          </section>
 
-          <TabsContent value="caregiver">
-            <CaregiverSection />
-          </TabsContent>
-        </Tabs>
+          {/* Right Column - Conversation History */}
+          <section>
+            <ConversationHistorySection />
+          </section>
+        </div>
+
+        {/* Health Status Overview - Full Width */}
+        <section>
+          <HealthStatusOverview />
+        </section>
       </div>
     </div>
   )
