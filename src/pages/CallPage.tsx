@@ -131,9 +131,9 @@ const CallPage = () => {
           <div className="w-32 h-32 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-xl">
             <User className="w-16 h-16 text-white" />
           </div>
-          <h2 className="text-2xl font-semibold text-white mb-2">Dr. Smith</h2>
+          <h2 className="text-2xl font-semibold text-white mb-2">Care Companion</h2>
           <p className="text-slate-300 text-sm">
-            {!isCallActive ? 'Tap to call' : 'Connected'}
+            {!isCallActive ? 'Tap to start care call' : 'Connected'}
           </p>
         </div>
       </div>
