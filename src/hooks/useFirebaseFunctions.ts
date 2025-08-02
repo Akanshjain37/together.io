@@ -2,7 +2,7 @@ import { httpsCallable } from 'firebase/functions';
 import { functions } from '../lib/firebase';
 
 export const useFirebaseFunctions = () => {
-  const callAgentFunction = httpsCallable(functions, 'agentCall');
+  const callAgentFunction = httpsCallable(functions, 'voiceAgent');
 
   const callAgent = async (transcript: string) => {
     try {
