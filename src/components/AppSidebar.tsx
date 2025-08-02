@@ -22,7 +22,7 @@ const navigationItems = [
 export function AppSidebar() {
   const { state } = useSidebar()
 
-  const getNavClasses = ({ isActive }: { isActive: boolean }) =>
+  const getNavClasses = (isActive: boolean) =>
     isActive ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted/50"
 
   return (
@@ -37,7 +37,11 @@ export function AppSidebar() {
               {navigationItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild>
-                    <NavLink to={item.url} end className={getNavClasses}>
+                    <NavLink 
+                      to={item.url} 
+                      end 
+                      className={({ isActive }) => getNavClasses(isActive)}
+                    >
                       <item.icon className="h-4 w-4" />
                       {state !== "collapsed" && <span>{item.title}</span>}
                     </NavLink>
