@@ -1,8 +1,10 @@
-# Welcome to your Lovable project
+# Together - Voice Calling App
+
+A modern voice calling application powered by ElevenLabs ConvAI agents, built with React, TypeScript, and Firebase.
 
 ## Project info
 
-**URL**: https://lovable.dev/projects/c89c7094-2179-4bbc-a70e-217e96795a54
+**URL**: https://together-io.web.app
 
 ## How can I edit this code?
 
@@ -27,7 +29,7 @@ Follow these steps:
 git clone <YOUR_GIT_URL>
 
 # Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+cd together
 
 # Step 3: Install the necessary dependencies.
 npm i
@@ -59,6 +61,8 @@ This project is built with:
 - React
 - shadcn-ui
 - Tailwind CSS
+- Firebase (Hosting & Cloud Functions)
+- ElevenLabs ConvAI
 
 ## How can I deploy this project?
 
@@ -100,15 +104,12 @@ This project uses Firebase for backend services including Cloud Functions.
    - Copy `env.example` to `.env.local`
    - Fill in your Firebase project configuration values
    - Set up the following environment variables in your Firebase project:
-     - `ANTHROPIC_API_KEY` – API key for Claude AI
-     - `ELEVENLABS_API_KEY` – API key for ElevenLabs text‑to‑speech
-     - `ELEVENLABS_VOICE_ID` *(optional)* – Voice ID to use for generated speech
+     - `ELEVEN_SECRET` – API key for ElevenLabs ConvAI
 
 ### Firebase Cloud Functions
 
-This project includes a `functions` directory with a Cloud Function named `agentCall`.
-The function accepts a transcript from the browser's speech recognition, sends it to Claude AI,
-and returns a spoken reply generated with ElevenLabs.
+This project includes a `functions` directory with a Cloud Function named `getSignedUrl`.
+The function gets a signed URL from ElevenLabs ConvAI for secure WebSocket connections.
 
 Deploy the function with:
 
@@ -125,3 +126,11 @@ firebase emulators:start
 ```
 
 This will start the Firebase emulators on localhost:5001 for Functions and localhost:8080 for Firestore.
+
+## Features
+
+- **Voice Calling Interface**: Phone-like UI with contact photo and call buttons
+- **Real-time Conversation**: Powered by ElevenLabs ConvAI agents
+- **Speech-to-Speech**: Direct audio streaming without intermediate text
+- **Responsive Design**: Works on desktop and mobile devices
+- **Debug Mode**: Developer tools for testing and monitoring

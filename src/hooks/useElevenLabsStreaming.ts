@@ -86,10 +86,7 @@ export const useElevenLabsStreaming = () => {
         userId: `user_${Date.now()}`,
         dynamicVariables: {
           user_name: userName,
-          caregiver_name: caregiverName,
-          userId: `user_${Date.now()}`,
-          sessionId: `session_${Date.now()}`,
-          timestamp: Date.now(),
+          caregiver_name: caregiverName
         },
         onConnect: ({ conversationId }) => {
           console.log('Connected to conversation:', conversationId);
