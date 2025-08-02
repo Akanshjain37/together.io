@@ -152,14 +152,12 @@ const CallPage = () => {
       {/* Call Header */}
       <div className="flex-shrink-0 p-6 text-center">
         <div className="max-w-sm mx-auto">
-          <div className="w-32 h-32 mx-auto mb-4 rounded-full bg-gradient-to-br from-slate-600 to-slate-700 flex items-center justify-center shadow-xl">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center">
-              <Mic className="w-10 h-10 text-white" />
-            </div>
+          <div className="w-32 h-32 mx-auto mb-4 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center shadow-xl">
+            <User className="w-16 h-16 text-white" />
           </div>
-          <h2 className="text-2xl font-semibold text-white mb-2">AI Assistant</h2>
+          <h2 className="text-2xl font-semibold text-white mb-2">Care Companion</h2>
           <p className="text-slate-300 text-sm">
-            {!isCallActive ? 'Tap to start conversation' : 'Connected'}
+            {!isCallActive ? 'Tap to start care call' : 'Connected'}
           </p>
         </div>
       </div>
@@ -190,10 +188,10 @@ const CallPage = () => {
         {!hasPermission && !error && (
           <div className="bg-slate-700/30 border border-slate-600 rounded-lg p-6 mb-6 max-w-md">
             <div className="text-center">
-              <Mic className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+              <User className="w-12 h-12 text-slate-400 mx-auto mb-4" />
               <h3 className="text-lg font-semibold text-white mb-2">Microphone Access Required</h3>
               <p className="text-sm text-slate-300 mb-4">
-                Allow microphone access to start your voice conversation with the AI assistant.
+                Allow microphone access to make voice calls.
               </p>
               <Button onClick={requestPermission} className="bg-blue-600 hover:bg-blue-700">
                 Allow Microphone
@@ -213,9 +211,9 @@ const CallPage = () => {
         {isCallActive && (
           <div className="text-center mb-8">
             <p className="text-slate-300 text-sm">
-              {status === 'connecting' && 'Connecting to AI agent...'}
-              {status === 'listening' && 'Listening for your voice...'}
-              {status === 'speaking' && 'AI is responding...'}
+              {status === 'connecting' && 'Connecting...'}
+              {status === 'listening' && 'Listening...'}
+              {status === 'speaking' && 'Speaking...'}
               {status === 'error' && 'Connection error'}
             </p>
           </div>
@@ -234,7 +232,7 @@ const CallPage = () => {
                   className="w-full h-16 bg-green-600 hover:bg-green-700 text-white rounded-full shadow-lg text-lg font-medium"
                 >
                   <Phone className="w-6 h-6 mr-2" />
-                  Start Call
+                  Call
                 </Button>
               )}
               <Button
@@ -260,7 +258,7 @@ const CallPage = () => {
               {/* Call Duration (simulated) */}
               <div className="text-center">
                 <p className="text-xs text-slate-500">
-                  Real-time conversation active
+                  Call in progress
                 </p>
               </div>
             </div>
