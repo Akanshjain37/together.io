@@ -34,6 +34,8 @@ dist-ssr
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
+functions/.runtimeconfig.json
+functions/.env
 
 # Runtime data
 pids

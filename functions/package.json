@@ -9,7 +9,7 @@
     "lint": "echo 'No linting configured'"
   },
   "dependencies": {
-    "firebase-functions": "^4.4.1",
+    "firebase-functions": "^5.0.0",
     "node-fetch": "^3.3.2",
     "@anthropic-ai/sdk": "^0.18.0"
   }

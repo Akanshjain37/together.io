@@ -1,53 +1,88 @@
-import functions from 'firebase-functions';
+import { https } from 'firebase-functions/v2';
 import fetch from 'node-fetch';
 import Anthropic from '@anthropic-ai/sdk';
 
-const elevenKey = process.env.ELEVENLABS_API_KEY;
-const elevenVoice = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM';
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-export const agentCall = functions.https.onRequest(async (req, res) => {
-  // Set CORS headers
+export const agentCall = https.onRequest({
+  secrets: ["ANTHROPIC_API_KEY", "ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID"],
+}, async (req, res) => {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Access-Control-Allow-Methods', 'GET, POST');
   res.set('Access-Control-Allow-Headers', 'Content-Type');
 
-  // Handle preflight requests
   if (req.method === 'OPTIONS') {
     res.status(204).send('');
     return;
   }
-
   if (req.method !== 'POST') {
     res.status(405).send('Method Not Allowed');
     return;
   }
 
   try {
-    const { transcript } = req.body;
-
+    const requestData = req.body.data || req.body;
+    const { transcript } = requestData;
     if (!transcript) {
       res.status(400).send('No transcript provided');
       return;
     }
 
-    // Send transcript to Claude
-    const claudeResponse = await anthropic.messages.create({
-      model: 'claude-3-sonnet-20240229',
-      max_tokens: 1000,
-      messages: [
-        {
-          role: 'user',
-          content: `You are a helpful AI assistant. The user said: "${transcript}". Please respond naturally and conversationally. Keep your response concise and friendly.`
+    const anthropicKey = process.env.ANTHROPIC_API_KEY;
+    const elevenKey = process.env.ELEVENLABS_API_KEY;
+    const voiceId = process.env.ELEVENLABS_VOICE_ID || '21m00Tcm4TlvDq8ikWAM';
+
+    if (!anthropicKey || !elevenKey) {
+      throw new Error('API keys not configured');
+    }
+
+    const anthropic = new Anthropic({ apiKey: anthropicKey });
+
+    // Use the correct model alias; fallback if that fails.
+    const tryModels = ['claude-3-5-haiku-latest', 'claude-sonnet-4-20250514'];
+    let claudeResponse;
+    let usedModel;
+    for (const model of tryModels) {
+      try {
+        claudeResponse = await anthropic.messages.create({
+          model,
+          max_tokens: 1000,
+          system: 'You are a helpful AI assistant. Respond naturally and conversationally. Keep responses concise and friendly.',
+          messages: [
+            {
+              role: 'user',
+              content: [{ type: 'text', text: transcript }],
+            },
+          ],
+        });
+        usedModel = model;
+        break;
+      } catch (e) {
+        // if it's a not-found error for the model, try next; else rethrow
+        if (e?.error?.error?.type === 'not_found_error' || e?.status === 404) {
+          continue;
         }
-      ]
-    });
+        throw e;
+      }
+    }
+    if (!claudeResponse) {
+      throw new Error('Failed to get response from Claude (all model attempts failed)');
+    }
 
-    const claudeText = claudeResponse.content[0].text;
+    // Extract text from response content blocks.
+    let claudeText = '';
+    if (Array.isArray(claudeResponse.content)) {
+      for (const block of claudeResponse.content) {
+        if (block.type === 'text' && typeof block.text === 'string') {
+          claudeText += block.text;
+        }
+      }
+      claudeText = claudeText.trim();
+    } else if (typeof claudeResponse.content === 'string') {
+      claudeText = claudeResponse.content;
+    }
 
-    // Convert Claude's response to speech using ElevenLabs
+    // TTS via ElevenLabs
     const ttsResp = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${elevenVoice}`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`,
       {
         method: 'POST',
         headers: {
@@ -67,12 +102,15 @@ export const agentCall = functions.https.onRequest(async (req, res) => {
     const audioBase64 = Buffer.from(audio).toString('base64');
 
     res.json({
-      transcript: transcript,
-      claudeResponse: claudeText,
-      audio: `data:audio/mpeg;base64,${audioBase64}`,
+      data: {
+        transcript,
+        claudeResponse: claudeText,
+        usedClaudeModel: usedModel,
+        audio: `data:audio/mpeg;base64,${audioBase64}`,
+      }
     });
   } catch (err) {
-    console.error(err);
+    console.error('Function error:', err);
     res.status(500).send(err.message || 'Internal error');
   }
 });
